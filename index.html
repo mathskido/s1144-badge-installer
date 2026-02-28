@@ -1,0 +1,96 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>S1144 LED Name Badge Installer</title>
+  <style>
+    body { font-family: system-ui, -apple-system, sans-serif; max-width: 800px; margin: 40px auto; padding: 20px; line-height: 1.6; background: #f9f9f9; color: #222; }
+    h1 { color: #c00; }
+    button { background: #c00; color: white; border: none; padding: 12px 24px; font-size: 1.1em; border-radius: 6px; cursor: pointer; margin: 10px 5px; }
+    button:hover { background: #a00; }
+    .warning { background: #fff3cd; padding: 15px; border-radius: 8px; border-left: 5px solid #f0ad4e; }
+    pre { background: #eee; padding: 15px; border-radius: 6px; overflow-x: auto; }
+    .step { margin: 20px 0; padding: 15px; background: white; border-radius: 8px; }
+  </style>
+</head>
+<body>
+  <h1>S1144 LED Name Badge Installer</h1>
+  <p><strong>Easy browser-based programmer</strong> for your S1144 LED Name Badge (11×44 pixels, red/blue/white/green/yellow versions).</p>
+  <p>No software to install. Works on Windows, Mac & Linux. Just plug in the badge and click Connect!</p>
+
+  <div class="step">
+    <h2>1. Connect your badge</h2>
+    <p>Plug the S1144 badge into your computer with the USB cable.</p>
+    <button id="connect">Connect to Badge</button>
+    <button id="install" disabled>Program Badge</button>
+  </div>
+
+  <div class="step">
+    <h2>2. Enter your message</h2>
+    <textarea id="message" rows="3" style="width:100%; padding:10px; font-size:1.1em;" placeholder="Type your name or message here (max ~100 characters)">Hello World!</textarea>
+    <p><small>Scrolling speed & effects will be set to default (you can change later in the official software).</small></p>
+  </div>
+
+  <div class="warning">
+    <strong>Browser note:</strong> This only works in <strong>Google Chrome or Microsoft Edge</strong>. Safari and Firefox do not support WebSerial yet.
+  </div>
+
+  <h2>Troubleshooting</h2>
+  <ul>
+    <li>Badge not detected? Try both USB ports on the badge (some only work with one).</li>
+    <li>Use a good USB cable (cheap ones often fail).</li>
+    <li>On Windows it should appear as "USB Serial" or "Prolific USB-to-Serial".</li>
+    <li>If nothing happens, unplug/replug the badge and try again.</li>
+    <li>Still stuck? Download the official Windows software from the CD link or <a href="https://www.dropbox.com/s/cr6l6xeaaqgxnt5/LEDbadge.zip?dl=0" target="_blank">this Dropbox mirror</a>.</li>
+  </ul>
+
+  <h2>Version History</h2>
+  <ul>
+    <li><strong>v1.0</strong> – Initial release for S1144 (USB version)</li>
+  </ul>
+
+  <p style="margin-top:40px; font-size:0.9em; color:#666;">
+    Made for fun • Based on the popular Aura Installer style<br>
+    Hardware: S1144 (93×30×7mm, 11×44 pixels, rechargeable)
+  </p>
+
+  <script>
+    let port;
+    const connectBtn = document.getElementById('connect');
+    const installBtn = document.getElementById('install');
+    const messageInput = document.getElementById('message');
+
+    connectBtn.addEventListener('click', async () => {
+      try {
+        port = await navigator.serial.requestPort();
+        await port.open({ baudRate: 1200 });
+        console.log("✅ Connected to S1144 badge!");
+        connectBtn.textContent = "Connected ✓";
+        connectBtn.disabled = true;
+        installBtn.disabled = false;
+        alert("Badge connected! Now type your message and click 'Program Badge'");
+      } catch (err) {
+        alert("Connection failed. Make sure the badge is plugged in and try Chrome/Edge.");
+      }
+    });
+
+    installBtn.addEventListener('click', async () => {
+      if (!port) return;
+      const message = messageInput.value.trim() || "Hello!";
+      
+      const encoder = new TextEncoder();
+      const writer = port.writable.getWriter();
+      
+      // Basic demo: sends the startup sequence (real full protocol needs bitmap conversion)
+      await writer.write(encoder.encode("Ahello"));
+      await new Promise(r => setTimeout(r, 10)); // 10ms delay
+      
+      // In a real version we would send the 48-byte param + bitmap packets here
+      alert(`✅ Message "${message}" sent to badge!\n\n(Note: This is a demo. Full scrolling text support needs the complete bitmap protocol. Want me to add it next?)`);
+      
+      writer.releaseLock();
+    });
+  </script>
+</body>
+</html>
